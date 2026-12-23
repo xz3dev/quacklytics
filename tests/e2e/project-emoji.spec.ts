@@ -41,7 +41,7 @@ test("project emoji selection persists, clears, validates, and stays isolated", 
   });
   await search.fill("rocket");
   await expect(search).toHaveValue("rocket");
-  await page.getByRole("gridcell", { name: "rockets", exact: true }).click();
+  await page.getByRole("gridcell", { name: "rocket", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(switcher).toContainText("🚀");
   await page.reload();

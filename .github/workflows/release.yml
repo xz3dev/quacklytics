@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.4
+          bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - id: version
         run: bun scripts/set-client-version.ts ${{ github.event_name == 'release' && 'release' || 'nightly' }}
@@ -58,7 +58,7 @@ jobs:
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.4
+          bun-version: 1.5.0
       - uses: actions/setup-node@v4
         with:
           node-version: 24

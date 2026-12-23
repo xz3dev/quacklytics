@@ -55,11 +55,11 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "preact": "11.0.1",
+    "preact": "11.3.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "sideEffects": false
 }

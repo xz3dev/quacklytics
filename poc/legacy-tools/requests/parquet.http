@@ -1,9 +1,0 @@
-GET {{host}}/{{project}}/events/catalog/gen
-
-###
-
-GET {{host}}/{{project}}/events/catalog
-
-###
-
-GET {{host}}/{{project}}/events/download?file=2025-month-02.parquet

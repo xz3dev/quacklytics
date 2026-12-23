@@ -10,7 +10,6 @@ import type {
   OAuthClientMetadata,
   OAuthTokens,
 } from "@modelcontextprotocol/sdk/shared/auth.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { setupTokenHeaders } from "../support/auth";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
@@ -93,24 +92,8 @@ class AgentAuth implements OAuthClientProvider {
 
 const clientInfo = { name: "e2e-agent", version: "1.0.0" };
 
-/**
- * The SDK's Streamable HTTP client transport, which runs the OAuth flow, seen
- * through its Transport interface. Its sessionId getter returns
- * `string | undefined`, which that interface rejects under
- * exactOptionalPropertyTypes, so this view forwards everything else.
- */
 function agentTransport(url: URL, auth: AgentAuth) {
-  const http = new StreamableHTTPClientTransport(url, { authProvider: auth });
-  const transport: Transport = {
-    start: () => http.start(),
-    send: (message, options) => http.send(message, options),
-    close: () => http.close(),
-    setProtocolVersion: (version) => http.setProtocolVersion(version),
-  };
-  http.onmessage = (message) => transport.onmessage?.(message);
-  http.onerror = (error) => transport.onerror?.(error);
-  http.onclose = () => transport.onclose?.();
-  return { http, transport };
+  return new StreamableHTTPClientTransport(url, { authProvider: auth });
 }
 
 /** Calls a tool with the MCP SDK client and returns its text. */
@@ -393,7 +376,7 @@ test("an agent signs in with OAuth and reads every event exactly once and the sa
     const agentAuth = new AgentAuth("E2E Agent");
     const firstTransport = agentTransport(mcpUrl, agentAuth);
     await expect(
-      new Client(clientInfo).connect(firstTransport.transport),
+      new Client(clientInfo).connect(firstTransport),
     ).rejects.toThrow(UnauthorizedError);
     const authorization = z
       .instanceof(URL)
@@ -436,10 +419,10 @@ test("an agent signs in with OAuth and reads every event exactly once and the sa
     await consent.getByRole("button", { name: "Allow access" }).click();
     const granted = await callbackParams(page);
     expect(granted.get("iss")).toBe(`${origin}/api/auth`);
-    await firstTransport.http.finishAuth(z.string().parse(granted.get("code")));
+    await firstTransport.finishAuth(z.string().parse(granted.get("code")));
     expect(agentAuth.saved?.refresh_token).toBeTruthy();
     const agent = new Client(clientInfo);
-    await agent.connect(agentTransport(mcpUrl, agentAuth).transport);
+    await agent.connect(agentTransport(mcpUrl, agentAuth));
 
     // The signed-in user's agent reads every project; each call names the project it reads.
     expect(agent.getServerVersion()?.name).toBe("quacklytics");
@@ -577,9 +560,7 @@ test("an agent signs in with OAuth and reads every event exactly once and the sa
     // tells it so and grants nothing.
     const deniedAuth = new AgentAuth("Denied Agent");
     await expect(
-      new Client(clientInfo).connect(
-        agentTransport(mcpUrl, deniedAuth).transport,
-      ),
+      new Client(clientInfo).connect(agentTransport(mcpUrl, deniedAuth)),
     ).rejects.toThrow(UnauthorizedError);
     await page.goto(
       z.instanceof(URL).parse(deniedAuth.pendingAuthorization).href,
@@ -827,18 +808,18 @@ test("an agent signs in with OAuth and reads every event exactly once and the sa
     // expires: they refresh and keep working without a new sign-in.
     const lastingAuth = new AgentAuth("Lasting Agent");
     const lastingFirst = agentTransport(mcpUrl, lastingAuth);
-    await expect(
-      new Client(clientInfo).connect(lastingFirst.transport),
-    ).rejects.toThrow(UnauthorizedError);
+    await expect(new Client(clientInfo).connect(lastingFirst)).rejects.toThrow(
+      UnauthorizedError,
+    );
     await page.goto(
       z.instanceof(URL).parse(lastingAuth.pendingAuthorization).href,
     );
     await page.getByRole("button", { name: "Allow access" }).click();
-    await lastingFirst.http.finishAuth(
+    await lastingFirst.finishAuth(
       z.string().parse((await callbackParams(page)).get("code")),
     );
     const lasting = new Client(clientInfo);
-    await lasting.connect(agentTransport(mcpUrl, lastingAuth).transport);
+    await lasting.connect(agentTransport(mcpUrl, lastingAuth));
     writeFileSync(clock, "2026-10-17T12:00:00.000Z");
     expect(await call(lasting, "list_projects")).toHaveLength(2);
   } finally {

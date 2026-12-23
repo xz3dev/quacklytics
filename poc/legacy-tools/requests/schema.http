@@ -1,7 +1,0 @@
-GET {{host}}/{{project}}/schema
-Accept: application/json
-
-###
-
-GET {{host}}/{{project}}/schema/prop/3710
-Accept: application/json

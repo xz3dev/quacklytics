@@ -128,8 +128,17 @@ const test = base.extend<{ landing: Landing }>({
     }
   },
 });
+async function openLanding(page: Page, landing: Landing) {
+  await page.goto(`${landing.origin}/?token=private#secret`, {
+    waitUntil: "domcontentloaded",
+  });
+  await expect(
+    page.getByRole("button", { name: "Accept", exact: true }),
+  ).toBeVisible();
+}
+
 async function openAndAccept(page: Page, landing: Landing) {
-  await page.goto(`${landing.origin}/?token=private#secret`);
+  await openLanding(page, landing);
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await page.evaluate(async () => {
     if (!window.quacklytics) throw new Error("SDK missing");

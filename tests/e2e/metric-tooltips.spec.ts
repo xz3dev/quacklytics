@@ -229,10 +229,18 @@ test("tooltips derive units per metric and preserve them after editing and reloa
   await expect(valueBars).toHaveCount(2);
   await valueBars.first().hover();
   await expect(tooltip).toHaveAccessibleName(/Value · purchase: 2 users$/);
-  // A zero-height bar is still a data point; hover its position on the baseline.
-  const zero = await valueBars.nth(1).boundingBox();
-  if (!zero) throw new Error("Missing previous-value bar");
-  await page.mouse.move(zero.x + zero.width / 2, zero.y);
+  // Chromium reports an empty bounding box at the SVG origin for zero-height bars.
+  const zero = await valueBars.nth(1).evaluate((bar) => {
+    if (!(bar instanceof SVGRectElement)) throw new Error("Expected an SVG bar");
+    const matrix = bar.getScreenCTM();
+    if (!matrix) throw new Error("Missing chart transform");
+    const point = new DOMPoint(
+      bar.x.baseVal.value + bar.width.baseVal.value / 2,
+      bar.y.baseVal.value,
+    ).matrixTransform(matrix);
+    return { x: point.x, y: point.y };
+  });
+  await page.mouse.move(zero.x, zero.y);
   await expect(tooltip).toHaveAccessibleName(/Value · purchase: 0 users$/);
 
   const breakdownResponse = await page.request.post(

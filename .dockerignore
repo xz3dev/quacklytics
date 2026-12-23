@@ -4,7 +4,5 @@
 apps/web/data
 **/.env
 **/.env.local
-poc
-backend
 test-results
 playwright-report

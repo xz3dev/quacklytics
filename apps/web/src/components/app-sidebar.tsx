@@ -1,4 +1,3 @@
-import * as React from "react";
 import { AnalyticsFreshness } from "@/app/duckdb/analytics-freshness";
 
 import { NavMain } from "@/components/nav-main";
