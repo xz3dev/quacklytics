@@ -158,11 +158,16 @@ export function TrendInsightSeriesAggregationSelection({
           <PopoverContent className="p-0">
             <Command>
               <CommandInput placeholder="Search property..." />
-              <CommandEmpty>No property found.</CommandEmpty>
+              <CommandEmpty>
+                {schemaQuery.isPlaceholderData
+                  ? "Loading properties..."
+                  : "No property found."}
+              </CommandEmpty>
               <CommandList>
                 {availableFields?.map((field) => (
                   <CommandItem
                     key={field.name}
+                    value={`${field.name} ${field.type}`}
                     onSelect={() => onSelect(currentFunction, field, false)}
                     className="flex items-center gap-2"
                   >

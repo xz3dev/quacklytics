@@ -109,6 +109,9 @@ const CommandSeparator = React.forwardRef<
 ));
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName;
 
+// Pass an explicit `value` to items that can load while a search is typed. cmdk
+// otherwise infers it from the rendered text, but it does not render items that
+// do not match yet, so they would stay hidden until the search changes.
 const CommandItem = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>

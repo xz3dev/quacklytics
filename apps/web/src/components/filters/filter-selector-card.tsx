@@ -131,11 +131,16 @@ export function FilterSelectorCard({
               <PopoverContent className="p-0">
                 <Command>
                   <CommandInput placeholder="Search field..." />
-                  <CommandEmpty>No field found.</CommandEmpty>
+                  <CommandEmpty>
+                    {schema.isPlaceholderData
+                      ? "Loading fields..."
+                      : "No field found."}
+                  </CommandEmpty>
                   <CommandList>
                     {availableFields.map((field) => (
                       <CommandItem
                         key={field.name}
+                        value={`${field.name} ${field.type}`}
                         onSelect={() => {
                           setCurrentField(field);
                           setCurrentValue("");
@@ -227,6 +232,7 @@ export function FilterSelectorCard({
                     ? eventTypes.map((type) => (
                         <CommandItem
                           key={type}
+                          value={type}
                           onSelect={() => {
                             setCurrentValue(type);
                             setOpenValue(false);
@@ -245,6 +251,7 @@ export function FilterSelectorCard({
                     : propertyValues?.map((val) => (
                         <CommandItem
                           key={val}
+                          value={val}
                           onSelect={() => {
                             setCurrentValue(val);
                             setOpenValue(false);
