@@ -44,6 +44,10 @@ jobs:
       - name: Build the project
         run: bun run build -- --site "${{ steps.pages.outputs.origin }}" --base "${{ steps.pages.outputs.base_path }}"
         working-directory: ./apps/home
+        env:
+          # Public ingestion key. Without the repository variable (e.g. in forks), tracking stays off.
+          PUBLIC_QUACKLYTICS_API_KEY: ${{ vars.PUBLIC_QUACKLYTICS_API_KEY }}
+          PUBLIC_QUACKLYTICS_HOST: https://t.xz3.dev
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
