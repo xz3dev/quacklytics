@@ -71,11 +71,14 @@ export function FieldSelector({
       <PopoverContent className="w-80 p-0">
         <Command>
           <CommandInput placeholder="Search field..." />
-          <CommandEmpty>No field found.</CommandEmpty>
+          <CommandEmpty>
+            {schema.isPlaceholderData ? "Loading fields..." : "No field found."}
+          </CommandEmpty>
           <CommandList>
             {fields.map((field) => (
               <CommandItem
                 key={`${field.name}-${field.type}`}
+                value={`${field.name} ${field.type}`}
                 onSelect={() => {
                   onChange(field);
                   setOpen(false);
