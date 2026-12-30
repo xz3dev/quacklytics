@@ -147,3 +147,9 @@ DuckDB-WASM is pinned to `1.32.0`, the latest stable version published on npm.
 Publishing a GitHub release with a new `vX.Y.Z` tag runs full CI on the tagged commit, then publishes `@quacklytics/client@X.Y.Z` to npm (dist-tag `latest`; `vX.Y.Z-rc.N` publishes to `next`), attaches the package tarball to the release, and pushes the multi-arch (amd64 + arm64) image `ghcr.io/xz3dev/quacklytics` tagged `X.Y.Z`, `X.Y` and `latest`. The tag is the only version source: the workflow stamps it into the client's `package.json` and `SDK_VERSION`, so no version bump commit is needed.
 
 Every push to `master` publishes a nightly: `@quacklytics/client@<next patch>-nightly.sha-<commit>` on the npm `nightly` dist-tag and images tagged `nightly` and the full commit SHA. `bun run check:client` packs the client, installs it into a clean project and imports every entrypoint.
+
+### React Native SDK
+
+The React Native SDK uses independent versions. Run `bun run --cwd packages/tracker build` and `bun run --cwd packages/react-native test`. Bump the version in `packages/react-native/package.json` and update the install examples. Push a matching `react-native-vX.Y.Z` tag on the tested commit. The React Native SDK workflow checks the version, tests and packs the SDK, and attaches the tarball to its GitHub release. Pushes to master that change the SDK produce a nightly build. To retry, run the workflow on the same tag or master.
+
+For the first npm release, download the verified GitHub release tarball, run `npm publish ./quacklytics-react-native-0.1.0.tgz --access public` as a scope maintainer, then run `npm trust github @quacklytics/react-native --repo xz3dev/quacklytics --file react-native.yml --env npm --allow-publish`. Run the master workflow to validate the trust relationship. Subsequent tags publish to `latest` and master builds publish to `nightly` via OIDC.

@@ -8,8 +8,9 @@ COPY packages/tracker/package.json packages/tracker/package.json
 COPY patches patches
 RUN bun install --frozen-lockfile
 COPY apps/web apps/web
-COPY packages packages
-RUN bun run build
+COPY packages/tracker packages/tracker
+COPY packages/contracts packages/contracts
+RUN bun run build:web
 
 FROM oven/bun:1.5.0
 WORKDIR /app

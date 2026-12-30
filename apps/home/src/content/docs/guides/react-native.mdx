@@ -1,0 +1,91 @@
+---
+title: React Native and Expo
+description: Track screens, taps, app activity and signed-in users on iOS, Android and Expo web.
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+Use `@quacklytics/react-native` for React Native, Expo and React Native Web. The SDK records app lifecycle events and sends the screen names, controls and custom events you supply. It never reads text from your UI.
+
+## Install
+
+Open **Ingestion** in your Quacklytics project and copy the ingestion key. Use a server URL your device can reach. For Expo web, add your app's exact origin under **Allowed origins**.
+
+<Tabs>
+<TabItem label="Expo">
+
+```sh
+npx expo install expo-crypto @react-native-async-storage/async-storage
+npm install @quacklytics/react-native
+```
+
+Create one client per project after consent is granted.
+
+```ts
+import { randomUUID } from "expo-crypto";
+import { createReactNativeClient } from "@quacklytics/react-native";
+
+export const analytics = createReactNativeClient({
+  hostname: "https://analytics.example.com",
+  apiKey: "your-project-key",
+  appVersion: "1.0.0",
+  consent: "granted",
+  randomUUID,
+});
+```
+
+</TabItem>
+<TabItem label="Bare React Native">
+
+```sh
+npm install @quacklytics/react-native @react-native-async-storage/async-storage react-native-get-random-values
+```
+
+Run `npx pod-install` for iOS and rebuild your native app. Import the random values provider at the top of your entry file. You can omit it when your runtime supplies Web Crypto.
+
+```ts
+import "react-native-get-random-values";
+import { createReactNativeClient } from "@quacklytics/react-native";
+
+// Initialize once after consent is granted.
+export const analytics = createReactNativeClient({
+  hostname: "https://analytics.example.com",
+  apiKey: "your-project-key",
+  appVersion: "1.0.0",
+  consent: "granted",
+});
+```
+
+</TabItem>
+</Tabs>
+
+## Track navigation and actions
+
+Call `screen` for the first visible screen and on each route change. Use stable names such as `Product` instead of a URL containing a customer ID. Call `tap` in your shared press handler.
+
+```ts
+analytics.screen("Product");
+analytics.tap("add_to_cart");
+analytics.track("item_added", { quantity: 2, gift: false });
+```
+
+Open **Events** in Quacklytics. Look for `$pageview`, `$click` and `item_added`. Check the screen, app version and OS. Use `await analytics.flush()` during setup to request immediate delivery. A resolved promise means the attempt finished. Confirm receipt in the dashboard.
+
+## Identity and consent
+
+```ts
+analytics.identify("user-123"); // After sign-in
+analytics.reset(); // On sign-out
+```
+
+Reset starts a fresh visitor and session. Queued events keep their original identity. If the user withdraws consent, call `await analytics.revokeConsent()` on the active client. This stops collection and removes the local queue and identity. Handle storage deletion errors and create a new client only after renewed consent.
+
+## Delivery and lifecycle
+
+The first active state records `app_opened`. Moving into the background or returning records `app_backgrounded` or `app_foregrounded` and triggers delivery. A new session starts after 30 minutes of inactivity.
+
+Capture methods return immediately. AsyncStorage keeps a bounded queue across restarts. Delivery normally starts within five seconds and retries transient failures. Use `analytics.destroy()` to stop listeners and delivery when disposing of the client.
+
+See the [SDK reference](https://github.com/xz3dev/quacklytics/tree/master/packages/react-native#readme) for queue limits and storage behavior.
+
+Download a pinned tarball from [GitHub Releases](https://github.com/xz3dev/quacklytics/releases/tag/react-native-v0.1.0) if you vendor dependencies.

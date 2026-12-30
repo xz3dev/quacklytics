@@ -1,0 +1,115 @@
+name: React Native SDK
+on:
+  push:
+    branches: [master]
+    paths:
+      - packages/react-native/**
+      - .github/workflows/react-native.yml
+    tags: ['react-native-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: react-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/tracker build
+      - id: version
+        working-directory: packages/react-native
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF" == refs/heads/master ]]; then
+            version="$(npm version patch --no-git-tag-version --workspaces=false | sed 's/^v//')-nightly.sha-${GITHUB_SHA:0:12}"
+            npm version "$version" --no-git-tag-version --workspaces=false
+            tag=nightly
+          elif [[ "$GITHUB_REF" == "refs/tags/react-native-v$version" && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            tag=latest
+          else
+            echo "::error::Select master or a react-native-vX.Y.Z tag matching the package version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - run: bunx eslint packages/react-native
+      - run: bun run --cwd packages/react-native test
+      - run: bunx publint@0.3.25 packages/react-native
+      - working-directory: packages/react-native
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: react-native-sdk
+          path: ${{ runner.temp }}/quacklytics-react-native-*.tgz
+          if-no-files-found: error
+
+  release:
+    needs: package
+    if: needs.package.outputs.tag == 'latest'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: react-native-sdk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+              --title "React Native SDK $VERSION" \
+              --notes "Analytics for React Native, Expo and React Native Web. [Installation and usage](https://quacklytics.com/guides/react-native/)."
+          fi
+          gh release upload "$GITHUB_REF_NAME" quacklytics-react-native-*.tgz --clobber
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: react-native-sdk
+      - run: npm install -g npm@11
+      - env:
+          VERSION: ${{ needs.package.outputs.version }}
+          TAG: ${{ needs.package.outputs.tag }}
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o metadata.json -w '%{http_code}' 'https://registry.npmjs.org/@quacklytics%2freact-native')
+          if [[ "$status" == 404 ]]; then
+            echo "::warning::First publish requires npm maintainer authentication. See CONTRIBUTING.md."
+            exit 0
+          fi
+          [[ "$status" == 200 ]]
+          if jq -e --arg v "$VERSION" '.versions[$v]' metadata.json >/dev/null; then
+            echo "Version $VERSION is already published."
+            exit 0
+          fi
+          npm publish "quacklytics-react-native-$VERSION.tgz" --provenance --access public --tag "$TAG"

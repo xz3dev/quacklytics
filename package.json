@@ -10,9 +10,10 @@
   "scripts": {
     "dev": "bun run --cwd apps/web dev",
     "dev:landing": "bun run --cwd apps/home dev",
-    "build": "bun run --cwd packages/tracker build && bun run --cwd apps/web build",
+    "build": "bun run --cwd packages/react-native build && bun run build:web",
+    "build:web": "bun run --cwd packages/tracker build && bun run --cwd apps/web build",
     "start": "bun run --cwd apps/web start",
-    "typecheck": "bun run --cwd apps/web typecheck && bun run --cwd packages/tracker typecheck && bun node_modules/typescript-7/bin/tsc -p tsconfig.tooling.json && bun node_modules/typescript-7/bin/tsc -p tsconfig.unit.json",
+    "typecheck": "bun run --cwd apps/web typecheck && bun run --cwd packages/tracker typecheck && bun run --cwd packages/react-native typecheck && bun node_modules/typescript-7/bin/tsc -p tsconfig.tooling.json && bun node_modules/typescript-7/bin/tsc -p tsconfig.unit.json",
     "lint": "eslint apps/web/src packages tests scripts",
     "test:e2e": "playwright test",
     "test:image": "playwright test --config playwright.image.config.ts",

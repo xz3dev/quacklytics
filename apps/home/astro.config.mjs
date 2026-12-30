@@ -81,6 +81,7 @@ export default defineConfig({
                     label: 'Guides',
                     items: [
                         {slug: 'guides/send-data'},
+                        {slug: 'guides/react-native'},
                         {slug: 'guides/import'},
                         {slug: 'guides/agents'},
                     ],

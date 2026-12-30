@@ -1,0 +1,44 @@
+{
+  "name": "@quacklytics/react-native",
+  "version": "0.1.0",
+  "description": "Quacklytics analytics for React Native, Expo and React Native Web",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build",
+    "test": "bun run build && bun test ./react-native.test.ts"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": ">=1.17",
+    "react-native": ">=0.72"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xz3dev/quacklytics.git",
+    "directory": "packages/react-native"
+  },
+  "homepage": "https://github.com/xz3dev/quacklytics/tree/master/packages/react-native#readme",
+  "bugs": {
+    "url": "https://github.com/xz3dev/quacklytics/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

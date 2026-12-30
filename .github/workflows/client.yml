@@ -4,6 +4,7 @@ on:
     branches: [master]
     paths: &client-paths
       - packages/tracker/**
+      - packages/react-native/**
       - scripts/check-client-package.ts
       - scripts/set-client-version.ts
       - bun.lock
@@ -30,3 +31,7 @@ jobs:
       - run: bun run check:client
       - run: bunx publint@0.3.25 packages/tracker
       - run: bunx @arethetypeswrong/cli@0.18.5 --pack packages/tracker --profile esm-only
+      - run: bun run --cwd packages/react-native typecheck
+      - run: bun run --cwd packages/react-native test
+      - run: npm pack --dry-run --workspace @quacklytics/react-native
+      - run: bunx publint@0.3.25 packages/react-native

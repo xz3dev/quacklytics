@@ -47,6 +47,10 @@ await client.send({ eventType: 'signup', properties: { plan: 'pro' } })
 
 Add your site's origin (or `*`) to the project's allowed origins. See [the client guide](packages/tracker/README.md) for pageviews, autocapture, consent, identity and delivery guarantees.
 
+### React Native and Expo
+
+Use [`@quacklytics/react-native`](packages/react-native/README.md) to track screens, taps and app lifecycle events on iOS, Android and Expo web. Follow the [mobile setup guide](https://quacklytics.com/guides/react-native/) for installation and consent handling.
+
 ### HTTP API
 
 `POST /api/ingest` with `Content-Type: application/json` and `X-API-KEY: <project key>`:
